@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Aid - Your Ultimate PDF Tool</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts (Including Faruma / Noto Sans Thaana for Dhivehi) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Faruma&family=Noto+Sans+Thaana:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- PDF Processing Libraries -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+    
+    <!-- Tailwind Configuration & Custom CSS -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        dhivehi: ['Faruma', 'Noto Sans Thaana', 'sans-serif']
+                    },
+                    colors: {
+                        orange: {
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .tool-card {
+            transition: all 0.3s ease;
+        }
+        
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(249, 115, 22, 0.2), 0 8px 10px -6px rgba(249, 115, 22, 0.1);
+            border-color: #f97316;
+        }
+
+        .drop-zone {
+            transition: all 0.2s ease;
+        }
+
+        .drop-zone.dragover {
+            background-color: #fff7ed;
+            border-color: #f97316;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        .animate-progress {
+            animation: progress 2s ease-in-out forwards;
+        }
+
+        .dhivehi-text {
+            font-family: 'Faruma', 'Noto Sans Thaana', sans-serif;
+            direction: rtl;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-orange-500 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="resetView()">
+                <i class="fa-solid fa-file-pdf text-2xl"></i>
+                <span class="text-xl font-bold tracking-wide">PDF Aid</span>
+            </div>
+            <nav class="hidden md:flex space-x-6">
+                <a href="#" onclick="resetView()" class="hover:text-orange-100 transition-colors font-medium">Home</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col">
+        <div id="tools-view" class="flex-grow">
+            <!-- Hero Section -->
+            <section class="text-center py-16 px-4 bg-gradient-to-b from-orange-50 to-white">
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4">Every tool you need to work with PDFs</h1>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">100% free and easy to use. Merge, split, compress, edit, and sign your PDF documents with just a few clicks.</p>
+            </section>
+
+            <!-- Tools Grid Section -->
+            <section id="tools" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 mb-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Merge Tool -->
+                    <div class="tool-card bg-white border border-gray-200 rounded-xl p-6 cursor-pointer flex items-start gap-4" onclick="openWorkspace('Merge PDF', 'fa-object-group', 'Combine multiple PDFs into a single, unified document.')">
+                        <div class="flex-shrink-0 w-12 h-12 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-object-group"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Merge PDF</h3>
+                            <p class="text-gray-500 text-sm">Combine PDFs in the order you want with the easiest PDF merger available.</p>
+                        </div>
+                    </div>
+
+                    <!-- Split Tool -->
+                    <div class="tool-card bg-white border border-gray-200 rounded-xl p-6 cursor-pointer flex items-start gap-4" onclick="openWorkspace('Split PDF', 'fa-scissors', 'Extract pages or split a single document into multiple parts.')">
+                        <div class="flex-shrink-0 w-12 h-12 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-scissors"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Split PDF</h3>
+                            <p class="text-gray-500 text-sm">Separate one page or a whole set for easy conversion into independent PDF files.</p>
+                        </div>
+                    </div>
+
+                    <!-- Compress Tool -->
+                    <div class="tool-card bg-white border border-gray-200 rounded-xl p-6 cursor-pointer flex items-start gap-4" onclick="openWorkspace('Compress PDF', 'fa-file-zipper', 'Reduce the file size of your PDF without losing quality.')">
+                        <div class="flex-shrink-0 w-12 h-12 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-file-zipper"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Compress PDF</h3>
+                            <p class="text-gray-500 text-sm">Reduce file size while optimizing for maximal PDF quality.</p>
+                        </div>
+                    </div>
+
+                    <!-- Edit PDF Tool -->
+                    <div class="tool-card bg-white border border-gray-200 rounded-xl p-6 cursor-pointer flex items-start gap-4" onclick="openWorkspace('Edit PDF', 'fa-pen-to-square', 'Add texts, Dhivehi support, format styles, and checkmarks anywhere on your PDF across all pages.')">
+                        <div class="flex-shrink-0 w-12 h-12 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Edit PDF</h3>
+                            <p class="text-gray-500 text-sm">Add custom texts, Dhivehi (Thaana) text, format styles, and checkmarks across all pages.</p>
+                        </div>
+                    </div>
+
+                    <!-- Sign PDF Tool -->
+                    <div class="tool-card bg-white border border-gray-200 rounded-xl p-6 cursor-pointer flex items-start gap-4" onclick="openWorkspace('Sign PDF', 'fa-signature', 'Add your PNG or JPG signature image anywhere on any page of the document with custom sizing, rotation, and deletion.')">
+                        <div class="flex-shrink-0 w-12 h-12 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-signature"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Sign PDF</h3>
+                            <p class="text-gray-500 text-sm">Place, resize, rotate, and manage signature images securely across any page of your PDF.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+
+        <div id="workspace-view" class="hidden flex-grow flex flex-col bg-gray-50">
+            <div class="bg-white shadow-sm border-b">
+                <div class="max-w-5xl mx-auto px-4 py-6 flex items-center gap-4">
+                    <button onclick="resetView()" class="text-gray-400 hover:text-orange-500 transition-colors bg-gray-100 hover:bg-orange-50 rounded-full w-10 h-10 flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2 id="workspace-title" class="text-2xl font-bold text-gray-800 flex items-center gap-3">
+                            <i id="workspace-icon" class="text-orange-500"></i>
+                            <span>Tool Title</span>
+                        </h2>
+                        <p id="workspace-desc" class="text-gray-500 text-sm mt-1">Tool description goes here.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="max-w-4xl mx-auto w-full p-4 flex-grow flex flex-col items-center justify-center py-12">
+                
+                <!-- Upload State -->
+                <div id="upload-state" class="w-full">
+                    <div id="drop-zone" class="drop-zone border-4 border-dashed border-gray-300 rounded-2xl bg-white p-16 text-center cursor-pointer hover:border-orange-400 hover:bg-orange-50 transition-colors">
+                        <div class="text-orange-500 text-6xl mb-4">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <h3 class="text-2xl font-semibold text-gray-700 mb-2">Choose PDF file</h3>
+                        <p class="text-gray-500 mb-6">or drop PDF here</p>
+                        
+                        <input type="file" id="file-input" class="hidden" accept=".pdf" multiple>
+                        <button onclick="document.getElementById('file-input').click()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-8 rounded-xl shadow-lg shadow-orange-500/30 transition-transform active:scale-95 mb-4">
+                            Select PDF File(s)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visual Edit State -->
+                <div id="edit-visual-state" class="hidden w-full max-w-5xl bg-white rounded-2xl shadow-xl p-6 border border-gray-100 flex flex-col">
+                    <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                        <div>
+                            <h3 id="visual-editor-heading" class="text-xl font-bold text-gray-800">Visual PDF Editor</h3>
+                            <p id="visual-editor-desc" class="text-gray-500 text-sm">Add new text, Dhivehi text, checkmarks, or signatures and drag them onto any page.</p>
+                        </div>
+                        <div class="flex gap-2 flex-wrap items-center">
+                            <div id="edit-action-buttons" class="flex gap-2 flex-wrap">
+                                <button onclick="addTextBoxToActivePage()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Add Text
+                                </button>
+                                <button onclick="addDhivehiTextBoxToActivePage()" class="bg-orange-100 hover:bg-orange-200 text-orange-700 font-semibold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-language"></i> Dhivehi Text
+                                </button>
+                                <button onclick="addCheckmarkElementToActivePage()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-check"></i> Add Check
+                                </button>
+                            </div>
+                            <div id="sign-action-buttons" class="hidden flex gap-2 flex-wrap items-center">
+                                <label class="bg-orange-100 hover:bg-orange-200 text-orange-700 font-semibold py-2 px-4 rounded-lg cursor-pointer transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-image"></i> Upload Signature Image
+                                    <input type="file" id="signature-file-input" class="hidden" accept="image/png, image/jpeg">
+                                </label>
+                            </div>
+                            <button onclick="applyVisualEdits()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg shadow-md shadow-orange-500/30 transition-transform active:scale-95 flex items-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                            </button>
+                            <button onclick="resetWorkspace()" class="bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-2 px-4 rounded-lg transition-colors">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Formatting Toolbar -->
+                    <div id="text-toolbar" class="flex flex-wrap items-center gap-4 mb-4 bg-gray-50 p-3 rounded-xl border border-gray-200 shadow-sm transition-opacity">
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-gray-600"><i class="fa-solid fa-font"></i> Font:</label>
+                            <select id="font-family-select" onchange="updateSelectedElementFont()" class="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block p-2 outline-none">
+                                <option value="Helvetica">Helvetica / Arial</option>
+                                <option value="TimesRoman">Times Roman</option>
+                                <option value="Courier">Courier</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Verdana">Verdana</option>
+                                <option value="Faruma">Faruma (Dhivehi)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-gray-600"><i class="fa-solid fa-text-height"></i> Size:</label>
+                            <input type="number" id="font-size-input" value="16" min="8" max="72" onchange="updateSelectedElementSize()" class="bg-white border border-gray-300 text-gray-700 text-sm rounded-lg focus:ring-orange-500 focus:border-orange-500 block p-2 w-20 outline-none">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-gray-600"><i class="fa-solid fa-palette"></i> Color:</label>
+                            <input type="color" id="font-color-input" value="#000000" onchange="updateSelectedElementColor()" class="h-9 w-12 rounded cursor-pointer border-0 p-0 bg-transparent">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="deleteSelectedElement()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-3 py-2 rounded-md font-semibold flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i> Delete Item
+                            </button>
+                        </div>
+                        <div class="text-xs text-gray-400 ml-auto italic">Click any added item to format or delete</div>
+                    </div>
+
+                    <!-- Signature Toolbar -->
+                    <div id="signature-toolbar" class="hidden flex flex-wrap items-center gap-4 mb-4 bg-gray-50 p-3 rounded-xl border border-gray-200 shadow-sm transition-opacity">
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-gray-600"><i class="fa-solid fa-rotate"></i> Rotation:</label>
+                            <input type="range" id="sig-rotation-slider" min="0" max="360" value="0" oninput="updateSelectedSignatureRotation(this.value)" class="w-32 accent-orange-500 cursor-pointer">
+                            <span id="sig-rotation-val" class="text-sm font-semibold text-gray-700 w-12">0°</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="rotateSelectedSignatureBy(-90)" class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs px-2.5 py-1.5 rounded-md font-medium"><i class="fa-solid fa-rotate-left"></i> -90°</button>
+                            <button onclick="rotateSelectedSignatureBy(90)" class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs px-2.5 py-1.5 rounded-md font-medium"><i class="fa-solid fa-rotate-right"></i> +90°</button>
+                        </div>
+                        <div class="flex items-center gap-2 ml-auto">
+                            <button onclick="deleteSelectedElement()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-trash-can"></i> Delete Signature
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pages Container (All Pages) -->
+                    <div id="pdf-pages-scroll-container" class="w-full overflow-auto max-h-[65vh] bg-gray-200 rounded-xl p-4 flex flex-col items-center gap-6 border border-gray-300 shadow-inner select-none relative">
+                        <!-- Rendered Page wrappers will be injected here dynamically -->
+                    </div>
+                </div>
+
+                <!-- Arrange Files State -->
+                <div id="arrange-state" class="hidden w-full max-w-2xl bg-white rounded-2xl shadow-xl p-8 text-center border border-gray-100">
+                    <div class="text-orange-500 text-4xl mb-4">
+                        <i class="fa-solid fa-list-ol"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Arrange Your Files</h3>
+                    <p class="text-gray-500 text-sm mb-6">Drag and drop the files below to set the exact order you want them merged.</p>
+                    
+                    <ul id="sortable-file-list" class="space-y-2 mb-8 text-left"></ul>
+
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="startMergeProcess()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-8 rounded-xl shadow-lg shadow-orange-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check-double"></i> Merge Files Now
+                        </button>
+                        <button onclick="resetWorkspace()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-8 rounded-xl transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Processing State -->
+                <div id="processing-state" class="hidden w-full max-w-md bg-white rounded-2xl shadow-xl p-8 text-center border border-gray-100">
+                    <div class="text-orange-500 text-5xl mb-6 animate-bounce">
+                        <i class="fa-solid fa-gear fa-spin"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Processing your PDF...</h3>
+                    <p class="text-gray-500 text-sm mb-6">Please wait while we apply the magic.</p>
+                    
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mb-2 overflow-hidden">
+                        <div id="progress-bar" class="bg-orange-500 h-2.5 rounded-full w-0"></div>
+                    </div>
+                </div>
+
+                <!-- Success State -->
+                <div id="success-state" class="hidden w-full max-w-lg bg-white rounded-2xl shadow-xl p-10 text-center border border-gray-100">
+                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-500 text-4xl">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-3">Task Complete!</h3>
+                    <p class="text-gray-600 mb-8">Your file has been successfully processed and is ready for download.</p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a id="download-btn" href="#" download="processed.pdf" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-8 rounded-xl shadow-lg shadow-orange-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i> Download File
+                        </a>
+                        <button onclick="resetWorkspace()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-3 px-8 rounded-xl transition-colors">
+                            Process Another
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-orange-600 text-white py-3 mt-auto shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-[11px] font-medium tracking-wide">© 2026 PDF Aid • Privacy Policy • Terms of Service • Support</p>
+        </div>
+    </footer>
+
+    <script>
+        const toolsView = document.getElementById('tools-view');
+        const workspaceView = document.getElementById('workspace-view');
+        
+        const workspaceTitle = document.getElementById('workspace-title').querySelector('span');
+        const workspaceIcon = document.getElementById('workspace-icon');
+        const workspaceDesc = document.getElementById('workspace-desc');
+        
+        const uploadState = document.getElementById('upload-state');
+        const arrangeState = document.getElementById('arrange-state');
+        const editVisualState = document.getElementById('edit-visual-state');
+        
+        const sortableFileList = document.getElementById('sortable-file-list');
+        const processingState = document.getElementById('processing-state');
+        const successState = document.getElementById('success-state');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const downloadBtn = document.getElementById('download-btn');
+
+        let currentTool = '';
+        let processedFileUrl = null;
+        let pendingMergeFiles = [];
+        let draggedItemIndex = null;
+        let originalFileUint8Array = null;
+
+        // Visual Editor & Sign State (Multi-page support)
+        let activeEditElements = [];
+        let selectedElementId = null;
+        let pdfPageRenderMetrics = {}; // pageIndex -> { scale, height }
+        let totalPagesCount = 1;
+
+        function openWorkspace(title, iconClass, description) {
+            currentTool = title;
+            workspaceTitle.textContent = title;
+            workspaceIcon.className = `fa-solid ${iconClass}`;
+            workspaceDesc.textContent = description;
+
+            if(title === 'Merge PDF') {
+                fileInput.multiple = true;
+                dropZone.querySelector('h3').textContent = 'Choose PDF files (2 or more)';
+            } else {
+                fileInput.multiple = false;
+                dropZone.querySelector('h3').textContent = 'Choose PDF file';
+            }
+
+            toolsView.classList.add('hidden');
+            workspaceView.classList.remove('hidden');
+            resetWorkspace();
+            window.scrollTo(0, 0);
+        }
+
+        function resetView() {
+            workspaceView.classList.add('hidden');
+            toolsView.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function resetWorkspace() {
+            uploadState.classList.remove('hidden');
+            arrangeState.classList.add('hidden');
+            editVisualState.classList.add('hidden');
+            processingState.classList.add('hidden');
+            successState.classList.add('hidden');
+            progressBar.classList.remove('animate-progress');
+            progressBar.style.width = '0%';
+            fileInput.value = '';
+            pendingMergeFiles = [];
+            originalFileUint8Array = null;
+            activeEditElements = [];
+            selectedElementId = null;
+            pdfPageRenderMetrics = {};
+            totalPagesCount = 1;
+            
+            document.getElementById('pdf-pages-scroll-container').innerHTML = '';
+
+            if (processedFileUrl) {
+                URL.revokeObjectURL(processedFileUrl);
+                processedFileUrl = null;
+            }
+        }
+
+        async function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            if (currentTool === 'Merge PDF' && files.length < 2) {
+                showNotification("Please select at least 2 PDF files to merge.");
+                return;
+            }
+
+            for(let i=0; i<files.length; i++) {
+                if (files[i].type !== 'application/pdf') {
+                    showNotification("Please upload valid PDF files only.");
+                    return;
+                }
+            }
+
+            if (currentTool === 'Merge PDF') {
+                pendingMergeFiles = Array.from(files);
+                showArrangeState();
+            } else if (currentTool === 'Edit PDF' || currentTool === 'Sign PDF') {
+                const rawBuffer = await files[0].arrayBuffer();
+                originalFileUint8Array = new Uint8Array(rawBuffer);
+                showVisualEditorAllPages(originalFileUint8Array.buffer);
+            } else {
+                processFiles(Array.from(files));
+            }
+        }
+
+        function showArrangeState() {
+            uploadState.classList.add('hidden');
+            arrangeState.classList.remove('hidden');
+            renderSortableList();
+        }
+
+        async function showVisualEditorAllPages(arrayBufferForPdfJs) {
+            uploadState.classList.add('hidden');
+            editVisualState.classList.remove('hidden');
+
+            const heading = document.getElementById('visual-editor-heading');
+            const desc = document.getElementById('visual-editor-desc');
+            const editBtns = document.getElementById('edit-action-buttons');
+            const signBtns = document.getElementById('sign-action-buttons');
+            const toolbar = document.getElementById('text-toolbar');
+            const sigToolbar = document.getElementById('signature-toolbar');
+
+            if (currentTool === 'Sign PDF') {
+                heading.textContent = "PDF Signature Tool (All Pages)";
+                desc.textContent = "Upload your signature image, then drag, resize, or rotate it onto any page.";
+                editBtns.classList.add('hidden');
+                signBtns.classList.remove('hidden');
+                toolbar.classList.add('hidden');
+                sigToolbar.classList.remove('hidden');
+            } else {
+                heading.textContent = "Visual PDF Editor (All Pages)";
+                desc.textContent = "Add new text, Dhivehi text, or checkmarks and position them onto any page.";
+                editBtns.classList.remove('hidden');
+                signBtns.classList.add('hidden');
+                toolbar.classList.remove('hidden');
+                sigToolbar.classList.add('hidden');
+            }
+            
+            try {
+                const loadingTask = pdfjsLib.getDocument({ data: arrayBufferForPdfJs.slice(0) });
+                const pdfDoc = await loadingTask.promise;
+                totalPagesCount = pdfDoc.numPages;
+                const scrollContainer = document.getElementById('pdf-pages-scroll-container');
+                scrollContainer.innerHTML = '';
+
+                for (let i = 1; i <= totalPagesCount; i++) {
+                    const page = await pdfDoc.getPage(i);
+                    const viewport = page.getViewport({ scale: 1.25 });
+                    
+                    pdfPageRenderMetrics[i] = {
+                        scale: viewport.scale,
+                        height: viewport.height,
+                        width: viewport.width
+                    };
+
+                    const pageWrapper = document.createElement('div');
+                    pageWrapper.className = 'page-wrapper relative inline-block shadow-md bg-white mb-4';
+                    pageWrapper.dataset.pageNum = i;
+                    pageWrapper.style.width = `${viewport.width}px`;
+                    pageWrapper.style.height = `${viewport.height}px`;
+
+                    const pageLabel = document.createElement('div');
+                    pageLabel.className = 'absolute -top-7 left-0 text-xs font-semibold text-gray-600 bg-white px-2 py-0.5 rounded shadow-sm border border-gray-200 z-10';
+                    pageLabel.textContent = `Page ${i} of ${totalPagesCount}`;
+                    pageWrapper.appendChild(pageLabel);
+
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'block';
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const context = canvas.getContext('2d');
+                    pageWrapper.appendChild(canvas);
+
+                    const overlay = document.createElement('div');
+                    overlay.id = `overlay-page-${i}`;
+                    overlay.className = 'absolute inset-0 pointer-events-none';
+                    pageWrapper.appendChild(overlay);
+
+                    scrollContainer.appendChild(pageWrapper);
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+                }
+
+                // Add a default text box on Page 1 if editing
+                if (currentTool === 'Edit PDF') {
+                    addTextBox(50, 50, "Sample Text", 1);
+                }
+
+            } catch (err) {
+                console.error(err);
+                showNotification("Could not load PDF pages for preview.");
+                resetWorkspace();
+            }
+        }
+
+        // Helper to determine which page is currently in view or being looked at
+        function getCurrentlyViewedPageNumber() {
+            const container = document.getElementById('pdf-pages-scroll-container');
+            const pageWrappers = container.querySelectorAll('.page-wrapper');
+            if (pageWrappers.length === 0) return 1;
+
+            const containerRect = container.getBoundingClientRect();
+            let closestPageNum = 1;
+            let minDistance = Infinity;
+
+            pageWrappers.forEach(wrapper => {
+                const rect = wrapper.getBoundingClientRect();
+                // Calculate distance from center of container viewport
+                const distance = Math.abs((rect.top + rect.height / 2) - (containerRect.top + containerRect.height / 2));
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestPageNum = parseInt(wrapper.dataset.pageNum) || 1;
+                }
+            });
+
+            return closestPageNum;
+        }
+
+        function addTextBoxToActivePage() {
+            const activePage = getCurrentlyViewedPageNumber();
+            addTextBox(50, 50, "Type here", activePage);
+        }
+
+        function addDhivehiTextBoxToActivePage() {
+            const activePage = getCurrentlyViewedPageNumber();
+            addDhivehiTextBox(50, 80, "ލިޔަން...", activePage);
+        }
+
+        function addCheckmarkElementToActivePage() {
+            const activePage = getCurrentlyViewedPageNumber();
+            addCheckmarkElement(50, 120, activePage);
+        }
+
+        // Signature Image Upload Handler
+        document.getElementById('signature-file-input').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!['image/png', 'image/jpeg'].includes(file.type)) {
+                showNotification("Please upload a PNG or JPG image for your signature.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const dataUrl = event.target.result;
+                const img = new Image();
+                img.onload = function() {
+                    const naturalW = img.naturalWidth || 160;
+                    const naturalH = img.naturalHeight || 70;
+                    const maxDisplayWidth = 180;
+                    const displayW = Math.min(naturalW, maxDisplayWidth);
+                    const displayH = (naturalH / naturalW) * displayW;
+                    const activePage = getCurrentlyViewedPageNumber();
+                    addImageSignatureElement(dataUrl, file.type, 100, 100, displayW, displayH, activePage);
+                };
+                img.src = dataUrl;
+            };
+            reader.readAsDataURL(file);
+            this.value = '';
+        });
+
+        function addImageSignatureElement(dataUrl, mimeType, initX, initY, initW, initH, pageNum = 1) {
+            const id = 'sig_' + Date.now() + Math.random().toString(36).substring(2);
+            const elementObj = {
+                id: id,
+                type: 'signature',
+                dataUrl: dataUrl,
+                mimeType: mimeType,
+                x: initX,
+                y: initY,
+                width: initW,
+                height: initH,
+                rotation: 0,
+                page: pageNum
+            };
+            activeEditElements.push(elementObj);
+            renderOverlayElement(elementObj);
+            selectElement(id);
+        }
+
+        function addTextBox(initX = 100, initY = 100, initText = "Type here", pageNum = 1) {
+            const id = 'el_' + Date.now() + Math.random().toString(36).substring(2);
+            const elementObj = {
+                id: id,
+                type: 'text',
+                text: initText,
+                font: 'Helvetica',
+                size: 16,
+                color: '#000000',
+                x: initX,
+                y: initY,
+                page: pageNum
+            };
+            activeEditElements.push(elementObj);
+            renderOverlayElement(elementObj);
+            selectElement(id);
+        }
+
+        function addDhivehiTextBox(initX = 150, initY = 150, initText = "ލިޔަން...", pageNum = 1) {
+            const id = 'el_' + Date.now() + Math.random().toString(36).substring(2);
+            const elementObj = {
+                id: id,
+                type: 'dhivehi',
+                text: initText,
+                font: 'Faruma',
+                size: 18,
+                color: '#000000',
+                x: initX,
+                y: initY,
+                page: pageNum
+            };
+            activeEditElements.push(elementObj);
+            renderOverlayElement(elementObj);
+            selectElement(id);
+        }
+
+        function addCheckmarkElement(initX = 200, initY = 200, pageNum = 1) {
+            const id = 'el_' + Date.now() + Math.random().toString(36).substring(2);
+            const elementObj = {
+                id: id,
+                type: 'check',
+                text: '✔',
+                font: 'Helvetica',
+                size: 20,
+                color: '#000000',
+                x: initX,
+                y: initY,
+                page: pageNum
+            };
+            activeEditElements.push(elementObj);
+            renderOverlayElement(elementObj);
+            selectElement(id);
+        }
+
+        function renderOverlayElement(el) {
+            const overlay = document.getElementById(`overlay-page-${el.page}`);
+            if (!overlay) return;
+
+            const div = document.createElement('div');
+            div.id = el.id;
+            div.className = 'absolute pointer-events-auto cursor-move select-none flex items-center p-1 border border-dashed border-orange-400 bg-orange-50/20 hover:border-orange-600 group';
+            div.style.left = `${el.x}px`;
+            div.style.top = `${el.y}px`;
+            
+            if (el.type === 'text' || el.type === 'dhivehi') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = el.text;
+                input.className = `bg-transparent border-none outline-none w-full px-1 ${el.type === 'dhivehi' ? 'dhivehi-text text-right' : ''}`;
+                input.style.fontFamily = el.font === 'Faruma' ? "'Faruma', 'Noto Sans Thaana', sans-serif" : el.font;
+                input.style.fontSize = `${el.size}px`;
+                input.style.color = el.color;
+                if (el.type === 'dhivehi') {
+                    input.dir = 'rtl';
+                }
+                
+                input.addEventListener('input', (e) => {
+                    el.text = e.target.value;
+                });
+                input.addEventListener('focus', () => selectElement(el.id));
+                div.appendChild(input);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'absolute -top-3 -right-3 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600 z-20';
+                deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                deleteBtn.title = "Delete element";
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteElementById(el.id);
+                });
+                div.appendChild(deleteBtn);
+
+            } else if (el.type === 'check') {
+                const span = document.createElement('span');
+                span.textContent = '✔';
+                span.className = 'font-bold px-1';
+                span.style.fontSize = `${el.size}px`;
+                span.style.color = el.color;
+                div.appendChild(span);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'absolute -top-3 -right-3 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600 z-20';
+                deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                deleteBtn.title = "Delete element";
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteElementById(el.id);
+                });
+                div.appendChild(deleteBtn);
+
+            } else if (el.type === 'signature') {
+                div.style.width = `${el.width}px`;
+                div.style.height = `${el.height}px`;
+                div.style.padding = '0';
+                div.style.transform = `rotate(${el.rotation || 0}deg)`;
+                div.style.transformOrigin = 'center center';
+                
+                const img = document.createElement('img');
+                img.src = el.dataUrl;
+                img.className = 'w-full h-full object-contain pointer-events-none';
+                div.appendChild(img);
+
+                const resizeHandle = document.createElement('div');
+                resizeHandle.className = 'absolute bottom-0 right-0 w-4 h-4 bg-orange-500 cursor-se-resize rounded-tl z-10';
+                resizeHandle.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    startResize(e, el, div);
+                });
+                div.appendChild(resizeHandle);
+
+                const rotateHandleContainer = document.createElement('div');
+                rotateHandleContainer.className = 'absolute -top-7 left-1/2 transform -translate-x-1/2 flex flex-col items-center cursor-grab active:cursor-grabbing z-10';
+                rotateHandleContainer.innerHTML = `
+                    <div class="w-0.5 h-3 bg-orange-500"></div>
+                    <div class="w-5 h-5 bg-orange-500 rounded-full text-white text-xs flex items-center justify-center shadow-md hover:scale-110 transition-transform" title="Drag to rotate">
+                        <i class="fa-solid fa-rotate text-[10px]"></i>
+                    </div>
+                `;
+                rotateHandleContainer.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    startRotate(e, el, div);
+                });
+                div.appendChild(rotateHandleContainer);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'absolute -top-3 -right-3 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600 z-20';
+                deleteBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                deleteBtn.title = "Delete signature";
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteElementById(el.id);
+                });
+                div.appendChild(deleteBtn);
+            }
+
+            div.addEventListener('mousedown', (e) => {
+                if(e.target.tagName === 'INPUT' || e.target.closest('.cursor-se-resize') || e.target.closest('.cursor-grab') || e.target.closest('button')) return;
+                selectElement(el.id);
+                startDrag(e, el, div);
+            });
+
+            overlay.appendChild(div);
+        }
+
+        function deleteSelectedElement() {
+            if (!selectedElementId) {
+                showNotification("Please select an item first to delete.");
+                return;
+            }
+            deleteElementById(selectedElementId);
+        }
+
+        function deleteElementById(id) {
+            activeEditElements = activeEditElements.filter(item => item.id !== id);
+            const dom = document.getElementById(id);
+            if (dom) dom.remove();
+            if (selectedElementId === id) {
+                selectedElementId = null;
+            }
+            showNotification("Item removed.");
+        }
+
+        function selectElement(id) {
+            selectedElementId = id;
+            document.querySelectorAll('#pdf-pages-scroll-container [id^="el_"], #pdf-pages-scroll-container [id^="sig_"]').forEach(d => {
+                if (d.id === id) {
+                    d.classList.add('ring-2', 'ring-orange-500', 'border-solid');
+                } else {
+                    d.classList.remove('ring-2', 'ring-orange-500', 'border-solid');
+                }
+            });
+
+            const found = activeEditElements.find(item => item.id === id);
+            if (found) {
+                if (found.type !== 'signature') {
+                    document.getElementById('font-family-select').value = found.font;
+                    document.getElementById('font-size-input').value = found.size;
+                    document.getElementById('font-color-input').value = found.color;
+                } else {
+                    document.getElementById('sig-rotation-slider').value = found.rotation || 0;
+                    document.getElementById('sig-rotation-val').textContent = `${found.rotation || 0}°`;
+                }
+            }
+        }
+
+        function updateSelectedSignatureRotation(val) {
+            if(!selectedElementId) return;
+            const el = activeEditElements.find(item => item.id === selectedElementId);
+            if(el && el.type === 'signature') {
+                el.rotation = parseInt(val) || 0;
+                document.getElementById('sig-rotation-val').textContent = `${el.rotation}°`;
+                const dom = document.getElementById(el.id);
+                if(dom) {
+                    dom.style.transform = `rotate(${el.rotation}deg)`;
+                }
+            }
+        }
+
+        function rotateSelectedSignatureBy(delta) {
+            if(!selectedElementId) return;
+            const el = activeEditElements.find(item => item.id === selectedElementId);
+            if(el && el.type === 'signature') {
+                el.rotation = (el.rotation + delta + 360) % 360;
+                document.getElementById('sig-rotation-slider').value = el.rotation;
+                document.getElementById('sig-rotation-val').textContent = `${el.rotation}°`;
+                const dom = document.getElementById(el.id);
+                if(dom) {
+                    dom.style.transform = `rotate(${el.rotation}deg)`;
+                }
+            }
+        }
+
+        function updateSelectedElementFont() {
+            if(!selectedElementId) return;
+            const val = document.getElementById('font-family-select').value;
+            const el = activeEditElements.find(item => item.id === selectedElementId);
+            if(el && el.type !== 'signature') {
+                el.font = val;
+                if (val === 'Faruma') {
+                    el.type = 'dhivehi';
+                } else {
+                    el.type = 'text';
+                }
+                const dom = document.getElementById(el.id);
+                if(dom) {
+                    const input = dom.querySelector('input');
+                    if(input) {
+                        input.style.fontFamily = val === 'Faruma' ? "'Faruma', 'Noto Sans Thaana', sans-serif" : val;
+                        if(val === 'Faruma') {
+                            input.classList.add('dhivehi-text', 'text-right');
+                            input.dir = 'rtl';
+                        } else {
+                            input.classList.remove('dhivehi-text', 'text-right');
+                            input.dir = 'ltr';
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateSelectedElementSize() {
+            if(!selectedElementId) return;
+            const val = parseInt(document.getElementById('font-size-input').value) || 16;
+            const el = activeEditElements.find(item => item.id === selectedElementId);
+            if(el && el.type !== 'signature') {
+                el.size = val;
+                const dom = document.getElementById(el.id);
+                if(dom) {
+                    const target = el.type === 'check' ? dom.querySelector('span') : dom.querySelector('input');
+                    if(target) target.style.fontSize = `${val}px`;
+                }
+            }
+        }
+
+        function updateSelectedElementColor() {
+            if(!selectedElementId) return;
+            const val = document.getElementById('font-color-input').value;
+            const el = activeEditElements.find(item => item.id === selectedElementId);
+            if(el && el.type !== 'signature') {
+                el.color = val;
+                const dom = document.getElementById(el.id);
+                if(dom) {
+                    const target = el.type === 'check' ? dom.querySelector('span') : dom.querySelector('input');
+                    if(target) target.style.color = val;
+                }
+            }
+        }
+
+        function startDrag(e, el, dom) {
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const initialX = el.x;
+            const initialY = el.y;
+
+            function onMouseMove(moveEvent) {
+                const dx = moveEvent.clientX - startX;
+                const dy = moveEvent.clientY - startY;
+                el.x = Math.max(0, initialX + dx);
+                el.y = Math.max(0, initialY + dy);
+                dom.style.left = `${el.x}px`;
+                dom.style.top = `${el.y}px`;
+            }
+
+            function onMouseUp() {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+            }
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        }
+
+        function startResize(e, el, dom) {
+            const startX = e.clientX;
+            const initialW = el.width;
+            const initialH = el.height;
+            const aspectRatio = initialH / initialW;
+
+            function onMouseMove(moveEvent) {
+                const dx = moveEvent.clientX - startX;
+                el.width = Math.max(50, initialW + dx);
+                el.height = el.width * aspectRatio;
+                dom.style.width = `${el.width}px`;
+                dom.style.height = `${el.height}px`;
+            }
+
+            function onMouseUp() {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+            }
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        }
+
+        function startRotate(e, el, dom) {
+            const rect = dom.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            function onMouseMove(moveEvent) {
+                const radians = Math.atan2(moveEvent.clientY - centerY, moveEvent.clientX - centerX);
+                let degrees = Math.round(radians * (180 / Math.PI) + 90);
+                if (degrees < 0) degrees += 360;
+                
+                if (Math.abs(degrees - 0) < 5 || Math.abs(degrees - 360) < 5) degrees = 0;
+                else if (Math.abs(degrees - 90) < 5) degrees = 90;
+                else if (Math.abs(degrees - 180) < 5) degrees = 180;
+                else if (Math.abs(degrees - 270) < 5) degrees = 270;
+
+                el.rotation = degrees;
+                dom.style.transform = `rotate(${degrees}deg)`;
+                
+                if (selectedElementId === el.id) {
+                    document.getElementById('sig-rotation-slider').value = degrees;
+                    document.getElementById('sig-rotation-val').textContent = `${degrees}°`;
+                }
+            }
+
+            function onMouseUp() {
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+            }
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        }
+
+        function dataUrlToUint8Array(dataUrl) {
+            const base64 = dataUrl.split(',')[1];
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        async function applyVisualEdits() {
+            if (!originalFileUint8Array) {
+                showNotification("No original PDF file loaded.");
+                return;
+            }
+            editVisualState.classList.add('hidden');
+            processingState.classList.remove('hidden');
+            progressBar.classList.add('animate-progress');
+
+            try {
+                const pdfDoc = await PDFLib.PDFDocument.load(originalFileUint8Array.slice().buffer);
+                const pages = pdfDoc.getPages();
+
+                const standardFontsMap = {
+                    'Helvetica': PDFLib.StandardFonts.Helvetica,
+                    'TimesRoman': PDFLib.StandardFonts.TimesRoman,
+                    'Courier': PDFLib.StandardFonts.Courier,
+                    'Georgia': PDFLib.StandardFonts.TimesRoman,
+                    'Verdana': PDFLib.StandardFonts.Helvetica,
+                    'Faruma': PDFLib.StandardFonts.Helvetica
+                };
+
+                for (let el of activeEditElements) {
+                    const pageIndex = (el.page || 1) - 1;
+                    if (pageIndex < 0 || pageIndex >= pages.length) continue;
+                    const targetPage = pages[pageIndex];
+                    const { width: pageWidth, height: pageHeight } = targetPage.getSize();
+                    const metrics = pdfPageRenderMetrics[el.page || 1];
+                    const canvasHeight = metrics ? metrics.height : pageHeight;
+                    const scaleFactor = pageHeight / canvasHeight;
+
+                    if (el.type === 'signature') {
+                        const imageBytes = dataUrlToUint8Array(el.dataUrl);
+                        let embeddedImage;
+                        if (el.mimeType === 'image/png') {
+                            embeddedImage = await pdfDoc.embedPng(imageBytes);
+                        } else {
+                            embeddedImage = await pdfDoc.embedJpg(imageBytes);
+                        }
+
+                        const pdfX = el.x * scaleFactor;
+                        const pdfW = el.width * scaleFactor;
+                        const pdfH = el.height * scaleFactor;
+                        const pdfY = pageHeight - ((el.y + el.height) * scaleFactor);
+
+                        targetPage.drawImage(embeddedImage, {
+                            x: pdfX,
+                            y: pdfY,
+                            width: pdfW,
+                            height: pdfH,
+                            rotate: PDFLib.degrees(el.rotation || 0)
+                        });
+                    } else {
+                        const contentStr = el.type === 'text' || el.type === 'dhivehi' ? (el.text || '') : '\u2714';
+                        if (!contentStr) continue;
+
+                        let embeddedFont;
+                        if (el.type === 'check') {
+                            embeddedFont = await pdfDoc.embedStandardFont(PDFLib.StandardFonts.ZapfDingbats);
+                        } else {
+                            const fontKey = standardFontsMap[el.font] || PDFLib.StandardFonts.Helvetica;
+                            embeddedFont = await pdfDoc.embedStandardFont(fontKey);
+                        }
+
+                        let r = 0, g = 0, b = 0;
+                        if (el.color && el.color.startsWith('#') && el.color.length === 7) {
+                            r = parseInt(el.color.substr(1, 2), 16) / 255;
+                            g = parseInt(el.color.substr(3, 2), 16) / 255;
+                            b = parseInt(el.color.substr(5, 2), 16) / 255;
+                        }
+
+                        const pdfX = el.x * scaleFactor;
+                        const pdfY = pageHeight - ((el.y + el.size) * scaleFactor);
+
+                        targetPage.drawText(contentStr, {
+                            x: pdfX,
+                            y: pdfY,
+                            size: el.size * scaleFactor,
+                            font: embeddedFont,
+                            color: PDFLib.rgb(r, g, b)
+                        });
+                    }
+                }
+
+                const outBytes = await pdfDoc.save();
+                const blob = new Blob([outBytes], { type: 'application/pdf' });
+                processedFileUrl = URL.createObjectURL(blob);
+
+                downloadBtn.href = processedFileUrl;
+                downloadBtn.download = currentTool === 'Sign PDF' ? "signed_document.pdf" : "saved_document.pdf";
+
+                setTimeout(() => {
+                    processingState.classList.add('hidden');
+                    successState.classList.remove('hidden');
+                }, 1000);
+
+            } catch (err) {
+                console.error(err);
+                showNotification("Failed to save changes to PDF. Please try again.");
+                editVisualState.classList.remove('hidden');
+                processingState.classList.add('hidden');
+            }
+        }
+
+        function renderSortableList() {
+            sortableFileList.innerHTML = '';
+            pendingMergeFiles.forEach((file, index) => {
+                const li = document.createElement('li');
+                li.draggable = true;
+                li.dataset.index = index;
+                li.className = 'flex items-center gap-4 p-4 bg-gray-50 border border-gray-200 rounded-xl cursor-grab active:cursor-grabbing hover:bg-orange-50 transition-colors shadow-sm';
+                li.innerHTML = `
+                    <div class="text-gray-400 cursor-grab"><i class="fa-solid fa-grip-vertical"></i></div>
+                    <div class="w-8 h-8 bg-red-100 text-red-500 rounded flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-file-pdf"></i></div>
+                    <span class="flex-grow truncate text-sm font-medium text-gray-700">${file.name}</span>
+                    <span class="text-xs text-gray-400 flex-shrink-0">${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                `;
+                
+                li.addEventListener('dragstart', handleDragStart);
+                li.addEventListener('dragover', handleDragOver);
+                li.addEventListener('drop', handleDrop);
+                li.addEventListener('dragenter', handleDragEnter);
+                li.addEventListener('dragleave', handleDragLeave);
+                li.addEventListener('dragend', handleDragEnd);
+                
+                sortableFileList.appendChild(li);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedItemIndex = parseInt(this.dataset.index);
+            e.dataTransfer.effectAllowed = 'move';
+            setTimeout(() => this.classList.add('opacity-40', 'border-orange-400'), 0);
+        }
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+        function handleDragEnter(e) {
+            this.classList.add('border-orange-500', 'bg-orange-100');
+        }
+        function handleDragLeave(e) {
+            this.classList.remove('border-orange-500', 'bg-orange-100');
+        }
+        function handleDrop(e) {
+            e.stopPropagation();
+            this.classList.remove('border-orange-500', 'bg-orange-100');
+            const targetIndex = parseInt(this.dataset.index);
+            
+            if (draggedItemIndex !== targetIndex && draggedItemIndex !== null) {
+                const [movedItem] = pendingMergeFiles.splice(draggedItemIndex, 1);
+                pendingMergeFiles.splice(targetIndex, 0, movedItem);
+                renderSortableList();
+            }
+            return false;
+        }
+        function handleDragEnd(e) {
+            this.classList.remove('opacity-40', 'border-orange-400');
+            draggedItemIndex = null;
+        }
+
+        function startMergeProcess() {
+            arrangeState.classList.add('hidden');
+            processFiles(pendingMergeFiles);
+        }
+
+        async function processFiles(filesArray) {
+            uploadState.classList.add('hidden');
+            arrangeState.classList.add('hidden');
+            processingState.classList.remove('hidden');
+            
+            progressBar.classList.add('animate-progress');
+
+            try {
+                let outBytes;
+                let outFilename = "document.pdf";
+                let isZip = false;
+
+                if (currentTool === 'Merge PDF') {
+                    const mergedPdf = await PDFLib.PDFDocument.create();
+                    for (let i = 0; i < filesArray.length; i++) {
+                        const fileBuffer = await filesArray[i].arrayBuffer();
+                        const pdf = await PDFLib.PDFDocument.load(fileBuffer);
+                        const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                        copiedPages.forEach((page) => mergedPdf.addPage(page));
+                    }
+                    outBytes = await mergedPdf.save();
+                    outFilename = "merged_result.pdf";
+
+                } else if (currentTool === 'Split PDF') {
+                    const fileBuffer = await filesArray[0].arrayBuffer();
+                    const pdf = await PDFLib.PDFDocument.load(fileBuffer);
+                    const pageCount = pdf.getPageCount();
+                    
+                    const zip = new JSZip();
+                    for (let i = 0; i < pageCount; i++) {
+                        const newPdf = await PDFLib.PDFDocument.create();
+                        const [copiedPage] = await newPdf.copyPages(pdf, [i]);
+                        newPdf.addPage(copiedPage);
+                        const pdfBytes = await newPdf.save();
+                        zip.file(`page_${i + 1}.pdf`, pdfBytes);
+                    }
+                    outBytes = await zip.generateAsync({ type: "uint8array" });
+                    outFilename = "split_pages.zip";
+                    isZip = true;
+
+                } else if (currentTool === 'Compress PDF') {
+                    const fileBuffer = await filesArray[0].arrayBuffer();
+                    const loadingTask = pdfjsLib.getDocument({ data: fileBuffer.slice(0) });
+                    const pdfjsDoc = await loadingTask.promise;
+                    const numPages = pdfjsDoc.numPages;
+
+                    const newPdfDoc = await PDFLib.PDFDocument.create();
+
+                    for (let i = 1; i <= numPages; i++) {
+                        const page = await pdfjsDoc.getPage(i);
+                        const viewport = page.getViewport({ scale: 1.0 });
+                        
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+
+                        await page.render({ canvasContext: context, viewport: viewport }).promise;
+                        
+                        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                        const base64Data = jpegDataUrl.split(',')[1];
+                        const binaryStr = atob(base64Data);
+                        const len = binaryStr.length;
+                        const imgBytes = new Uint8Array(len);
+                        for (let j = 0; j < len; j++) {
+                            imgBytes[j] = binaryStr.charCodeAt(j);
+                        }
+
+                        const embeddedImage = await newPdfDoc.embedJpg(imgBytes);
+                        const newPage = newPdfDoc.addPage([viewport.width, viewport.height]);
+                        newPage.drawImage(embeddedImage, {
+                            x: 0,
+                            y: 0,
+                            width: viewport.width,
+                            height: viewport.height,
+                        });
+                    }
+
+                    outBytes = await newPdfDoc.save({
+                        useObjectStreams: true,
+                        addDefaultPage: false,
+                        objectsPerTick: 50
+                    });
+                    
+                    outFilename = "compressed_document.pdf";
+                }
+
+                const blob = new Blob([outBytes], { type: isZip ? "application/zip" : "application/pdf" });
+                processedFileUrl = URL.createObjectURL(blob);
+                
+                downloadBtn.href = processedFileUrl;
+                downloadBtn.download = outFilename;
+
+                setTimeout(() => {
+                    processingState.classList.add('hidden');
+                    successState.classList.remove('hidden');
+                }, 1000);
+
+            } catch (error) {
+                console.error(error);
+                showNotification("Error processing PDF. Ensure it isn't encrypted/corrupted.");
+                resetWorkspace();
+            }
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            handleFiles(files);
+        }, false);
+
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-2xl z-50 transition-opacity duration-300 flex items-center gap-3';
+            notif.innerHTML = `<i class="fa-solid fa-circle-info text-orange-400"></i> ${message}`;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.style.opacity = '0';
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
